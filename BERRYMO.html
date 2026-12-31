@@ -78,8 +78,8 @@ footer#bottom{height:60px;flex:none;display:flex;gap:12px;align-items:flex-end}
 .mb.dl{color:#ff4a6a;border-color:#ff4a6a}.mb.dl.on{background:#ff4a6a;color:#14002a}.mb:disabled{opacity:.35;cursor:default}
 .memhint{margin-top:auto;color:#7a62b0;font-size:10px;line-height:1.4;font-weight:normal}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--bg);border:2px solid var(--pink);padding:10px 14px;z-index:99;max-width:90%}
-@media (max-aspect-ratio:1/1){#body{flex-direction:column}aside#wavep{flex:0 0 26%}aside#side{flex:0 0 27%}.prow{flex-direction:column}.seqblock{flex:0 0 44%;min-height:200px;padding-bottom:6px}.mem{flex-direction:column}.mempanel{flex:0 0 auto}}
-@media (max-width:700px){#status{display:none}header{gap:8px}nav#tabs button{width:38px;font-size:8px}.fd{min-width:26px}.fl,.fv{font-size:8px}}
+@media (max-aspect-ratio:1/1){#body{flex-direction:column}aside#wavep{flex:0 0 34%}aside#side{flex:0 0 24%}.prow{flex-direction:column}.seqblock{flex:0 0 44%;min-height:200px;padding-bottom:6px}.mem{flex-direction:column}.mempanel{flex:0 0 auto}}
+@media (max-width:700px){#status{display:none}header{gap:6px}#logo{height:20px}nav#tabs{flex:1;min-width:0;gap:3px}nav#tabs button{flex:1;min-width:0;width:auto;height:32px;font-size:8px;letter-spacing:0}.fd{min-width:26px}.fl,.fv{font-size:8px}}
 
 #midiSt.sync{color:#19d8ff}
 #midiSt{cursor:pointer}
@@ -574,18 +574,18 @@ const MONO = '"DejaVu Sans Mono",Menlo,Consolas,monospace';
 function drawWave() {
   const o = sizeCv($('#wavecv')); if (!o) return; const { g, cw, ch } = o;
   g.fillStyle = '#0c0220'; g.fillRect(0, 0, cw, ch);
-  const pad = 8, vh = Math.max(110, Math.min(190, ch * 0.27)), boxH = (ch - vh - pad * 3) / 2, active = vz[68] === 1;
+  const pad = 8, cmp = ch < 300, vh = cmp ? 30 : Math.max(110, Math.min(190, ch * 0.27)), boxH = (ch - vh - pad * 3) / 2, active = vz[68] === 1;
   const oscs = [{ tw: pv[P.TW1], p: active && !drag.has(P.POS1) ? vz[66] : pv[P.POS1], col: '#19d8ff' }, { tw: pv[P.TW2], p: active && !drag.has(P.POS2) ? vz[67] : pv[P.POS2], col: '#ff6ad8' }];
   oscs.forEach((os, k) => {
     if (!wsmInit[k]) { wsm[k] = os.p; wsmInit[k] = true; } wsm[k] += (os.p - wsm[k]) * 0.45;
     wbox[k] = null; const pos = wsm[k], tw = Math.max(0, Math.min(23, os.tw)), bx = pad, by = pad + k * (boxH + pad), bw = cw - pad * 2;
     g.fillStyle = '#050011'; g.fillRect(bx, by, bw, boxH); g.strokeStyle = '#6a3cc8'; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, boxH - 3); g.lineWidth = 1;
-    const fz = Math.max(11, Math.min(19, boxH * 0.1)); g.font = 'bold ' + fz + 'px ' + MONO; g.textBaseline = 'top'; if ('letterSpacing' in g) g.letterSpacing = '2px';
+    const fz = cmp ? 10 : Math.max(11, Math.min(19, boxH * 0.1)); g.font = 'bold ' + fz + 'px ' + MONO; g.textBaseline = 'top'; if ('letterSpacing' in g) g.letterSpacing = '2px';
     g.textAlign = 'left'; g.fillStyle = '#ff4cc8'; g.fillText(twNames[tw].replace(/ /g, ' '), bx + 10, by + 8);
     g.textAlign = 'right'; g.fillStyle = '#19d8ff'; g.fillText('POS ' + Math.round(pos), bx + bw - 8, by + 8); if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.textAlign = 'left'; g.fillStyle = '#6a52a8'; g.font = 'bold 9px ' + MONO; g.fillText('OSC' + (k + 1), bx + 10, by + boxH - 14);
+    g.textAlign = 'left'; g.fillStyle = '#6a52a8'; g.font = 'bold 9px ' + MONO; if (!cmp) g.fillText('OSC' + (k + 1), bx + 10, by + boxH - 14);
     // pixelated ridge plot (rendered at low resolution, then scaled with nearest neighbour)
-    const PX = Math.max(2, Math.round(boxH / 56)), rx = bx + 12, ry = by + 8 + fz + 8, rw = bw - 24, rh = by + boxH - 8 - ry, lw = Math.max(8, Math.floor(rw / PX)), lh = Math.max(8, Math.floor(rh / PX));
+    const PX = Math.max(2, Math.round(boxH / 56)), rx = bx + 12, ry = by + (cmp ? 5 : 8) + fz + (cmp ? 3 : 8), rw = bw - 24, rh = by + boxH - (cmp ? 5 : 8) - ry, lw = Math.max(8, Math.floor(rw / PX)), lh = Math.max(8, Math.floor(rh / PX));
     pxc.width = lw; pxc.height = lh; const q = pxc.getContext('2d'); q.clearRect(0, 0, lw, lh);
     const line = (yf, th) => { let py = 0; for (let x = 0; x < lw; x++) { const y = Math.round(yf(Math.floor(x * 256 / lw) & 255)); if (x === 0) py = y; q.fillRect(x, Math.min(y, py), 1, Math.abs(y - py) + th); py = y; } };
     const yOf = (f) => lh * (0.80 - f / 11 * 0.58);   // frame 0 at the bottom, frame 11 at the top: a higher POS draws higher
@@ -598,7 +598,13 @@ function drawWave() {
     g.imageSmoothingEnabled = false; g.drawImage(pxc, rx, ry, lw * PX, lh * PX); wbox[k] = { x: bx, y: by, w: bw, h: boxH, ry, PX, lh };
   });
   // VOICES
-  const vy = pad * 2 + boxH * 2 + pad; if ('letterSpacing' in g) g.letterSpacing = '4px';
+  const vy = pad * 2 + boxH * 2 + pad;
+  if (cmp) {
+    const sw = (cw - pad * 2 - 7 * 4) / 8, sh = vh - 6;
+    for (let i = 0; i < 8; i++) { const x = pad + i * (sw + 4), y = vy - 2; g.fillStyle = vz[i] === 1 ? '#ff44cc' : (vz[i] === 2 ? '#8a3aff' : '#14052e'); g.fillRect(x, y, sw, sh); g.strokeStyle = '#5a2d9a'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, sw - 2, sh - 2); }
+    return;
+  }
+  if ('letterSpacing' in g) g.letterSpacing = '4px';
   g.font = 'bold 14px ' + MONO; g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#8a4aee'; g.fillText('VOICES', pad + 4, vy); if ('letterSpacing' in g) g.letterSpacing = '0px';
   const gy = vy + 24, gap = 6, sw = (cw - pad * 2 - gap * 3) / 4, sh = Math.max(14, Math.min(sw * 0.6, (vh - 24 - 30 - gap) / 2));
   for (let i = 0; i < 8; i++) {
@@ -885,15 +891,18 @@ function jingle() {
 }
 async function begin() {
   if (started) return; started = true;
-  try { $('#app').hidden = false; await startAudio(); jingle(); setTimeout(() => { wipeT = performance.now(); }, 1500); } catch (e) { toast('Audio could not start: ' + e.message, 8000); console.error(e); }
+  $('#app').hidden = false; setTimeout(() => { if (wipeT < 0) wipeT = performance.now(); }, 1500);
   setPage(0); initMidi();
+  try { await Promise.race([startAudio(), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout - tap the screen again')), 6000))]); jingle(); } catch (e) { toast('Audio could not start: ' + e.message, 8000); console.error(e); }
 }
 function appLoop() { drawHdr();  checkLatch(); if (performance.now() - lastViz < 400 || !node) refreshRows(); updateBottom(); drawWave(); refreshMem(); drawSide(); drawXYpad(); drawSeq(); midiStatus(); requestAnimationFrame(appLoop); }
 (async function main() {
   await loadWasm(); splash = new Splash(TW); drawLogo(); buildTabs(); initBottom();
   t0 = performance.now(); requestAnimationFrame(splashLoop); requestAnimationFrame(appLoop);
   const go = () => { if (!started) begin(); };
-  $('#midiSt').addEventListener('click', () => { if (!midiAcc) initMidi(); }); $('#splash').addEventListener('pointerdown', go); addEventListener('keydown', go);
+  $('#midiSt').addEventListener('click', () => { if (!midiAcc) initMidi(); }); $('#splash').addEventListener('pointerdown', go); $('#splash').addEventListener('touchend', go); $('#splash').addEventListener('click', go); addEventListener('keydown', go);
+  // iOS only allows audio to resume from touchend/click: retry on every later gesture
+  ['touchend', 'click', 'pointerup'].forEach((ev) => addEventListener(ev, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true));
   window.__berry = { hdr: (o) => { hdOv = o; }, scene: (i) => { sqScene = i; sqSceneT = -1; }, midi: (arr) => onMidi({ data: arr, timeStamp: performance.now() }), P, pv: () => pv, vz: () => vz, send, setParam, setPage, begin, state: () => ({ started, ctxState: ctx && ctx.state, patch: curPatch, patchName, page }) };
 })();
 })();
