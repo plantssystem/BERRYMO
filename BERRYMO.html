@@ -95,8 +95,17 @@ aside#wavep{flex:0 0 27%;height:max(200px,100%)}aside#side{display:none}#left{he
 .seqblock{flex:0 0 120px;min-width:120px;padding-bottom:4px}
 #bottom{gap:6px}#app.pgseq .prow{min-width:660px}
 }
+
+#logo{cursor:pointer}
+#wavov{position:fixed;inset:0;z-index:60;background:#090018;display:flex;flex-direction:column;padding:10px 12px;gap:8px}
+#wavov[hidden]{display:none}
+#wavhd{display:flex;align-items:center;justify-content:space-between;flex:none;color:#19d8ff;letter-spacing:1px;font-size:11px}
+#wavclose{width:96px;height:38px;color:#ff2bd6;border-color:#ff2bd6;font-size:13px}
+#wavscroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;border:3px solid var(--line);background:var(--bg)}
+#wavgrid{display:block;width:100%}
 </style></head><body>
 <canvas id="splash"></canvas>
+<div id="wavov" hidden><div id="wavhd"><span>TRANSWAVE LIBRARY &middot; 24 WAVES</span><button id="wavclose">CLOSE</button></div><div id="wavscroll"><canvas id="wavgrid"></canvas></div></div>
 <div id="app" hidden>
   <header>
     <canvas id="logo" width="210" height="42"></canvas>
@@ -879,6 +888,29 @@ function drawHdr() {
   const hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60); g.fillText((hdMode === 0 ? 'AUTO ' : '') + wx + '  ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), cw - 4, 3); g.shadowBlur = 0; }
 }
 
+
+// ---------------------------------------------------------------- transwave library overlay (tap the logo)
+function drawWaveLib() {
+  const cv = $('#wavgrid'), box = $('#wavscroll'), dpr = Math.min(2, devicePixelRatio || 1);
+  const cssW = box.clientWidth, cols = cssW < 560 ? 4 : 8, rows = Math.ceil(24 / cols), cellH = cols === 4 ? 110 : Math.max(96, Math.min(150, (box.clientHeight - 6) / rows));
+  cv.style.height = rows * cellH + 'px'; cv.width = Math.round(cssW * dpr); cv.height = Math.round(rows * cellH * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#050011'; g.fillRect(0, 0, cssW, rows * cellH);
+  const cw = cssW / cols, sel1 = pv[P.TW1], sel2 = pv[P.TW2];
+  for (let t = 0; t < 24; t++) {
+    const cx = (t % cols) * cw, cy = Math.floor(t / cols) * cellH, x0 = cx + 8, w = cw - 16, mid = cy + 26 + (cellH - 34) / 2, amp = (cellH - 40) / 2;
+    if (t === sel1 || t === sel2) { g.strokeStyle = t === sel1 ? '#19d8ff' : '#ff6ad8'; g.lineWidth = 2; g.strokeRect(cx + 3, cy + 3, cw - 6, cellH - 6); if (t === sel1 && t === sel2) { g.strokeStyle = '#ff6ad8'; g.setLineDash([6, 6]); g.strokeRect(cx + 3, cy + 3, cw - 6, cellH - 6); g.setLineDash([]); } }
+    g.font = 'bold 11px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#ff4cc8'; g.fillText(twNames[t], cx + cw / 2, cy + 8);
+    g.strokeStyle = '#3a2478'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, mid); g.lineTo(x0 + w, mid); g.stroke();
+    [[11, '#8a4aee'], [5, '#b04ad8'], [0, '#19d8ff']].forEach(([f, col]) => {
+      g.strokeStyle = col; g.lineWidth = f === 0 ? 1.6 : 1; g.beginPath();
+      for (let i = 0; i < 256; i++) { const x = x0 + w * i / 255, y = mid - twAt(t, f, i) / 128 * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    });
+  }
+}
+function openWaveLib() { $('#wavov').hidden = false; drawWaveLib(); }
+function closeWaveLib() { $('#wavov').hidden = true; }
+
 // ---------------------------------------------------------------- boot
 let splash = null, t0 = 0, started = false, wipeT = -1;
 function splashLoop(now) {
@@ -909,6 +941,7 @@ function appLoop() { drawHdr();  checkLatch(); if (performance.now() - lastViz <
   await loadWasm(); splash = new Splash(TW); drawLogo(); buildTabs(); initBottom();
   t0 = performance.now(); requestAnimationFrame(splashLoop); requestAnimationFrame(appLoop);
   const go = () => { if (!started) begin(); };
+  $('#logo').addEventListener('click', openWaveLib); $('#wavclose').addEventListener('click', closeWaveLib); addEventListener('resize', () => { if (!$('#wavov').hidden) drawWaveLib(); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') closeWaveLib(); });
   $('#midiSt').addEventListener('click', () => { if (!midiAcc) initMidi(); }); $('#splash').addEventListener('pointerdown', go); $('#splash').addEventListener('touchend', go); $('#splash').addEventListener('click', go); addEventListener('keydown', go);
   // iOS only allows audio to resume from touchend/click: retry on every later gesture
   ['touchend', 'click', 'pointerup'].forEach((ev) => addEventListener(ev, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true));
